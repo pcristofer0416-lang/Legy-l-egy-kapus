@@ -13,6 +13,57 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+// A limitált kesztyűk közös készletének lekérdezése
+app.get("/api/limited-glove-stock", async (req, res) => {
+  try {
+    const supabaseUrl = process.env.SUPABASE_URL;
+    const secretKey = process.env.SUPABASE_SECRET_KEY;
+
+    if (!supabaseUrl || !secretKey) {
+      return res.status(500).json({
+        error: "A Supabase környezeti változói hiányoznak."
+      });
+    }
+
+    const response = await fetch(
+      `${supabaseUrl}/rest/v1/limited_glove_stock?select=total,sold&id=eq.1`,
+      {
+        headers: {
+          apikey: secretKey,
+          Authorization: `Bearer ${secretKey}`
+        }
+      }
+    );
+
+    if (!response.ok) {
+      return res.status(500).json({
+        error: "Nem sikerült lekérdezni a készletet."
+      });
+    }
+
+    const data = await response.json();
+
+    if (!data.length) {
+      return res.status(404).json({
+        error: "A kesztyűkészlet nem található."
+      });
+    }
+
+    res.json({
+      total: data[0].total,
+      sold: data[0].sold,
+      remaining: data[0].total - data[0].sold
+    });
+
+  } catch (error) {
+    console.error("Supabase hiba:", error.message);
+
+    res.status(500).json({
+      error: "Szerverhiba történt."
+    });
+  }
+});
+
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
