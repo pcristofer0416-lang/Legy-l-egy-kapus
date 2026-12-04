@@ -13,7 +13,7 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// A limitált kesztyűk közös készletének lekérdezése
+// Közös limitált kesztyűkészlet lekérdezése
 app.get("/api/limited-glove-stock", async (req, res) => {
   try {
     const supabaseUrl = process.env.SUPABASE_URL;
@@ -21,21 +21,31 @@ app.get("/api/limited-glove-stock", async (req, res) => {
 
     if (!supabaseUrl || !secretKey) {
       return res.status(500).json({
-        error: "A Supabase környezeti változói hiányoznak."
+        error: "Hiányzó Supabase környezeti változó."
       });
     }
 
+    const key = secretKey.trim();
+
     const response = await fetch(
-      `${supabaseUrl}/rest/v1/limited_glove_stock?select=total,sold&id=eq.1`,
+      `${supabaseUrl.trim()}/rest/v1/limited_glove_stock?select=total,sold&id=eq.1`,
       {
         headers: {
-          apikey: secretKey,
-          Authorization: `Bearer ${secretKey}`
+          apikey: key,
+          Authorization: `Bearer ${key}`
         }
       }
     );
 
     if (!response.ok) {
+      const errorText = await response.text();
+
+      console.error(
+        "Supabase válaszhiba:",
+        response.status,
+        errorText
+      );
+
       return res.status(500).json({
         error: "Nem sikerült lekérdezni a készletet."
       });
@@ -65,7 +75,9 @@ app.get("/api/limited-glove-stock", async (req, res) => {
 });
 
 app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "index.html"));
+  res.sendFile(
+    path.join(__dirname, "public", "index.html")
+  );
 });
 
 const PORT = process.env.PORT || 3000;
